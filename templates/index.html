@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>DexValue Phase 03</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <header class="hero">
+        <div>
+            <p class="eyebrow">Pokémon TCG Portfolio Tracker</p>
+            <h1>DexValue Collection Manager</h1>
+            <p class="hero-text">
+                DexValue is a small Pokémon TCG collection tracker that connects to the
+                Phase 02 PostgreSQL database. The app lets users manage binder inventory,
+                check recent market prices, and review trade or sale records through the
+                application layer.
+            </p>
+        </div>
+    </header>
+
+    {% with messages = get_flashed_messages() %}
+    {% if messages %}
+    <section class="messages">
+        {% for message in messages %}
+        <p>{{ message }}</p>
+        {% endfor %}
+    </section>
+    {% endif %}
+    {% endwith %}
+
+    <main>
+        <section class="summary-grid">
+            <article class="summary-card">
+                <span>Binder Items</span>
+                <strong>{{ summary.collection_item_count }}</strong>
+            </article>
+            <article class="summary-card">
+                <span>Catalog Cards</span>
+                <strong>{{ summary.card_count }}</strong>
+            </article>
+            <article class="summary-card">
+                <span>Price Snapshots</span>
+                <strong>{{ summary.price_snapshot_count }}</strong>
+            </article>
+            <article class="summary-card">
+                <span>Transactions</span>
+                <strong>{{ summary.transaction_count }}</strong>
+            </article>
+        </section>
+
+        <div class="section-heading">
+            <div>
+                <h2>Add a Card to a Binder</h2>
+            </div>
+            <p>
+                Pick a collection, choose a card from the catalog, and save the owned
+                quantity and condition.
+            </p>
+        </div>
+
+        <form action="{{ url_for('create_collection_item') }}" method="POST" class="form-grid">
+            <label>
+                Collection
+                <select name="collection_id" required>
+                    {% for collection in collections %}
+                    <option value="{{ collection.collection_id }}">
+                        {{ collection.user_name }} - {{ collection.collection_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label>
+                Card
+                <select name="card_id" required>
+                    {% for card in cards %}
+                    <option value="{{ card.card_id }}">
+                        {{ card.card_name }} - {{ card.set_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label>
+                Quantity
+                <input type="number" name="quantity" min="1" value="1" required>
+            </label>
+
+            <label>
+                Condition
+                <select name="card_condition" required>
+                    <option value="Raw">Raw</option>
+                    <option value="PSA 1">PSA 1</option>
+                    <option value="PSA 2">PSA 2</option>
+                    <option value="PSA 3">PSA 3</option>
+                    <option value="PSA 4">PSA 4</option>
+                    <option value="PSA 5">PSA 5</option>
+                    <option value="PSA 6">PSA 6</option>
+                    <option value="PSA 7">PSA 7</option>
+                    <option value="PSA 8">PSA 8</option>
+                    <option value="PSA 9">PSA 9</option>
+                    <option value="PSA 10">PSA 10</option>
+                </select>
+            </label>
+
+            <button type="submit">Add to Binder</button>
+        </form>
+        </section>
+
+        <div class="section-heading">
+            <div>
+                <h2>Binder Inventory</h2>
+            </div>
+            <p>
+                Review each user’s binder cards, adjust quantities or conditions, and
+                remove cards that are no longer part of the collection.
+            </p>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Item ID</th>
+                    <th>User</th>
+                    <th>Collection</th>
+                    <th>Card</th>
+                    <th>Set</th>
+                    <th>Quantity</th>
+                    <th>Condition</th>
+                    <th>Update</th>
+                    <th>Delete</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in collection_items %}
+                <tr>
+                    <td>{{ item.item_id }}</td>
+                    <td>{{ item.user_name }}</td>
+                    <td>{{ item.collection_name }}</td>
+                    <td class="card-name">{{ item.card_name }}</td>
+                    <td>{{ item.set_name }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>
+                        <span class="condition-pill">{{ item.card_condition }}</span>
+                    </td>
+                    <td>
+                        <form action="{{ url_for('update_collection_item', item_id=item.item_id) }}" method="POST"
+                            class="inline-form">
+                            <input type="number" name="quantity" min="1" value="{{ item.quantity }}" required>
+
+                            <select name="card_condition" required>
+                                {% for condition in ["Raw", "PSA 1", "PSA 2", "PSA 3", "PSA 4", "PSA 5", "PSA 6",
+                                "PSA 7", "PSA 8", "PSA 9", "PSA 10"] %}
+                                <option value="{{ condition }}" {% if condition==item.card_condition %}selected{% endif
+                                    %}>
+                                    {{ condition }}
+                                </option>
+                                {% endfor %}
+                            </select>
+
+                            <button type="submit">Update</button>
+                        </form>
+                    </td>
+                    <td>
+                        <form action="{{ url_for('delete_collection_item', item_id=item.item_id) }}" method="POST">
+                            <button type="submit" class="delete-button">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </section>
+
+        <div class="section-heading">
+            <div>
+                <h2>Market Watch</h2>
+            </div>
+            <p>
+                Track recent market snapshots for cards in the catalog using stored
+                price history records.
+            </p>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Card</th>
+                    <th>Set</th>
+                    <th>Market Price</th>
+                    <th>Source</th>
+                    <th>Captured At</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for price in price_history %}
+                <tr>
+                    <td class="card-name">{{ price.card_name }}</td>
+                    <td>{{ price.set_name }}</td>
+                    <td>${{ price.market_price }}</td>
+                    <td>{{ price.source }}</td>
+                    <td>{{ price.captured_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </section>
+
+        <div class="section-heading">
+            <div>
+                <h2>Trade and Sale Log</h2>
+            </div>
+            <p>
+                Review recorded trades and sales so collection activity can be tracked
+                alongside binder inventory.
+            </p>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Transaction ID</th>
+                    <th>User</th>
+                    <th>Type</th>
+                    <th>Date</th>
+                    <th>Total Value</th>
+                    <th>Notes</th>
+                    <th>Items</th>
+                    <th>Delete</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for transaction in transactions %}
+                <tr>
+                    <td>{{ transaction.transaction_id }}</td>
+                    <td>{{ transaction.user_name }}</td>
+                    <td>{{ transaction.transaction_type }}</td>
+                    <td>{{ transaction.transaction_date }}</td>
+                    <td>${{ transaction.total_value }}</td>
+                    <td>{{ transaction.notes }}</td>
+                    <td>{{ transaction.item_count }}</td>
+                    <td>
+                        <form action="{{ url_for('delete_transaction', transaction_id=transaction.transaction_id) }}"
+                            method="POST">
+                            <button type="submit" class="delete-button">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </section>
+    </main>
+</body>
+
+</html>

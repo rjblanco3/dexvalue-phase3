@@ -1,0 +1,21 @@
+# Virtual environment
+venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Local environment variables
+.env
+
+# Local database backups
+dexvalue_backup.sql
+*.backup
+*.dump
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
