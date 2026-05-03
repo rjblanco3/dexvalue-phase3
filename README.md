@@ -39,7 +39,7 @@ These steps assume PostgreSQL is already installed.
 
 Clone the repository:
 
-    git clone <repository-link>
+    git clone https://github.com/rjblanco3/dexvalue-phase3.git
     cd dexvalue-phase3
 
 If you already have the project folder locally, just open the existing folder.
